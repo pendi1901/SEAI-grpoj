@@ -252,6 +252,122 @@ def cost_table(calls, cfg):
                 "cost", "clock (min)"], rows)
 
 
+# -- external metrics (lecturer's A33): what the customer gets ------------
+UNIT_FREE = lambda m: m != "mae"     # MAE is in each domain's own goal units
+
+
+def ext_load(out_dir):
+  "external.jsonl as {(domain, skill, metric): {treatment: [values]}}."
+  path = out_dir / "external.jsonl"
+  if not path.exists(): return None
+  import json
+  by = defaultdict(lambda: defaultdict(list))
+  seen = set()
+  for line in open(path, encoding="utf8"):
+    if not line.strip(): continue
+    j = json.loads(line)
+    if j["dir"] in seen: continue
+    seen.add(j["dir"])
+    for m, v in j["ext"].items():
+      by[j["domain"], j["skill"], m][j["treatment"]].append(v)
+  return by
+
+
+def no_effort_values(cfg):
+  "What the scorer's no-effort stub earns, per (domain, skill, metric)."
+  import score
+  out = {}
+  for dom, spec in cfg["domains"].items():
+    tr, te = run.split(cfg, dom)
+    D = score.Data(tr, te, spec.get("levers", []))
+    for skill in score.EXTERNAL:
+      for m, v in score.no_effort(skill, D).items(): out[dom, skill, m] = v
+  return out
+
+
+def ext_cell(vals, rank):
+  return f"{st.mean(vals):.2f} ({rank})"
+
+
+def ext_rows(by, doms, skill, metric, way, stub):
+  "One table row: a metric pooled over DOMS, every treatment ranked."
+  d = defaultdict(list)
+  for dom in doms:
+    for t, v in by.get((dom, skill, metric), {}).items(): d[t].extend(v)
+  if not d: return None
+  r = ranks(d, way == "hi") if len(d) > 1 else {k: 0 for k in d}
+  sv = [stub[dom, skill, metric] for dom in doms if (dom, skill, metric) in stub]
+  ts = sorted(d, key=int)
+  return ([f"{skill}: {metric} ({'higher' if way == 'hi' else 'lower'} is better)",
+           f"{st.mean(sv):.2f}" if sv else ""] +
+          [ext_cell(d[t], r[t]) for t in ts]), ts, r
+
+
+def ext_section(cfg, out_dir):
+  import score
+  by = ext_load(out_dir)
+  if by is None: return ["External metrics: run `python rig/score.py --external` first.", ""]
+  stub = no_effort_values(cfg)
+  doms = sorted(cfg["domains"])
+  md = ["## External metrics (what the customer gets)", "",
+        "Internal metrics (LOC, tokens, dollars, clock time, crashes) describe "
+        "the build. The metrics below describe what each skill's customer "
+        "would get, measured on the same held-out test cases as Q. Each cell "
+        "is the mean over programs, with its `same` rank in brackets (rank 0 "
+        "best). 'No effort' is what a do-nothing stub earns on the same cases; "
+        "a failed program is charged that value. Definitions: "
+        "docs/external-metrics.md.", ""]
+  heat = []
+  for title, ds in [("All domains together", doms)] + [(d, [d]) for d in doms]:
+    rows, head = [], None
+    for skill, metrics in score.EXTERNAL.items():
+      for metric, _, way in metrics:
+        if len(ds) > 1 and not UNIT_FREE(metric): continue
+        got = ext_rows(by, ds, skill, metric, way, stub)
+        if not got: continue
+        row, ts, r = got
+        head = head or ts
+        rows.append(row)
+        if len(ds) > 1: heat.append((f"{skill}: {metric}", [r[t] for t in ts], ts))
+    if rows:
+      md += [f"### {title}", "",
+             table(["metric", "no effort"] + [NAMES.get(t, t) for t in head], rows), ""]
+  if heat:
+    ext_figure(heat, out_dir / "fig" / "external_ranks.png")
+    md += ["![external-metric ranks](fig/external_ranks.png)", "",
+           "Rank 0 on a metric means best group under `same`. Read down a "
+           "column for one treatment's profile across the ten skills.", ""]
+    best = defaultdict(int)
+    for _, rs, ts in heat:
+      for t, k in zip(ts, rs): best[t] += k == 0
+    md += ["Rank-0 count over the pooled metrics: " + ", ".join(
+           f"{NAMES.get(t, t)} {best[t]}/{len(heat)}" for t in sorted(best, key=int)), ""]
+  return md
+
+
+def ext_figure(heat, path):
+  import matplotlib
+  matplotlib.use("Agg")
+  import matplotlib.pyplot as plt
+  ts = heat[0][2]
+  m = [rs for _, rs, _ in heat]
+  fig, ax = plt.subplots(figsize=(8, 0.34 * len(m) + 1.2))
+  ax.imshow(m, cmap="Greens_r", vmin=0, vmax=6, aspect="auto")
+  ax.set_xticks(range(len(ts)))
+  ax.set_xticklabels([NAMES.get(t, t).replace(" ", "\n", 1) for t in ts], fontsize=7)
+  ax.set_yticks(range(len(m)))
+  ax.set_yticklabels([n for n, _, _ in heat], fontsize=7)
+  for i, row in enumerate(m):
+    for j, v in enumerate(row):
+      ax.text(j, i, v, ha="center", va="center", fontsize=7,
+              color="white" if v < 2 else "black")
+  ax.set_title("External metrics: same() rank per treatment (0 = best)", fontsize=9)
+  fig.tight_layout()
+  path.parent.mkdir(parents=True, exist_ok=True)
+  fig.savefig(path, dpi=150)
+  plt.close(fig)
+
+
 def main():
   ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
   ap.add_argument("--config")
@@ -316,6 +432,7 @@ def main():
          "Z is computed within each (domain, skill), then pooled.", "",
          overall(calls, "z", True, f2), "", "New lines, pooled:", "",
          overall(calls, "new_lines", False, f1), ""]
+  md += ext_section(cfg, out_dir)
   (out_dir / "report.md").write_text("\n".join(md), "utf8")
   print(f"wrote {out_dir / 'report.md'} and {out_dir / 'fig'}")
 

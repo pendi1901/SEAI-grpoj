@@ -327,3 +327,120 @@ New lines, pooled:
 | T4 sklearn+reuse | 600 | 49 | 12 | 3 |
 | T1 plain | 600 | 56 | 12 | 4 |
 | T3 sklearn | 600 | 55 | 12 | 4 |
+
+## External metrics (what the customer gets)
+
+Internal metrics (LOC, tokens, dollars, clock time, crashes) describe the build. The metrics below describe what each skill's customer would get, measured on the same held-out test cases as Q. Each cell is the mean over programs, with its `same` rank in brackets (rank 0 best). 'No effort' is what a do-nothing stub earns on the same cases; a failed program is charged that value. Definitions: docs/external-metrics.md.
+
+### All domains together
+
+| metric | no effort | T1 plain | T2 plain+reuse | T3 sklearn | T4 sklearn+reuse | T5 ezr | T6 ezr+reuse | T7 human |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| remember: precision_top10 (higher is better) | 0.07 | 0.73 (1) | 0.75 (1) | 0.65 (2) | 0.68 (2) | 0.83 (1) | 0.80 (1) | 0.97 (0) |
+| guess: hit10 (higher is better) | 0.33 | 0.65 (3) | 0.62 (4) | 0.77 (0) | 0.67 (2) | 0.82 (1) | 0.81 (1) | 0.76 (2) |
+| guess: spearman (higher is better) | 0.00 | 0.55 (3) | 0.41 (4) | 0.72 (0) | 0.57 (1) | 0.79 (2) | 0.78 (2) | 0.76 (0) |
+| certify: false_alarm (lower is better) | 0.00 | 0.18 (2) | 0.12 (1) | 0.11 (0) | 0.07 (0) | 0.21 (4) | 0.20 (3) | 0.23 (5) |
+| certify: miss (lower is better) | 1.00 | 0.15 (3) | 0.20 (4) | 0.25 (5) | 0.25 (5) | 0.11 (1) | 0.12 (2) | 0.10 (0) |
+| flow: pick_pct (lower is better) | 0.49 | 0.43 (2) | 0.42 (2) | 0.42 (2) | 0.43 (2) | 0.37 (1) | 0.36 (1) | 0.07 (0) |
+| flow: top10 (higher is better) | 0.11 | 0.23 (2) | 0.21 (2) | 0.25 (1) | 0.19 (2) | 0.33 (1) | 0.27 (1) | 0.70 (0) |
+| blame: improved (higher is better) | 0.32 | 0.50 (3) | 0.57 (3) | 0.56 (2) | 0.60 (1) | 0.49 (2) | 0.52 (2) | 0.77 (0) |
+| blame: gain (higher is better) | 0.01 | 0.17 (1) | 0.15 (1) | 0.15 (1) | 0.18 (1) | 0.18 (0) | 0.14 (0) | 0.21 (0) |
+| justify: pct_err (lower is better) | 0.36 | 0.27 (3) | 0.25 (1) | 0.20 (2) | 0.24 (1) | 0.15 (0) | 0.18 (0) | 0.19 (0) |
+| justify: within10 (higher is better) | 0.00 | 0.33 (2) | 0.30 (2) | 0.43 (3) | 0.29 (4) | 0.56 (0) | 0.45 (1) | 0.30 (2) |
+| choose: pick_pct (lower is better) | 0.51 | 0.04 (1) | 0.07 (1) | 0.08 (2) | 0.14 (3) | 0.42 (4) | 0.41 (4) | 0.01 (0) |
+| choose: top5 (higher is better) | 0.07 | 0.71 (1) | 0.65 (1) | 0.66 (1) | 0.54 (2) | 0.12 (3) | 0.10 (3) | 0.99 (0) |
+| choose: labels (lower is better) | 0.00 | 43.30 (2) | 42.88 (2) | 40.33 (1) | 36.62 (1) | 17.77 (0) | 15.71 (0) | 50.00 (3) |
+| fix: valid (higher is better) | 0.00 | 0.93 (0) | 0.86 (1) | 0.89 (1) | 0.90 (1) | 0.49 (2) | 0.36 (2) | 1.00 (0) |
+| fix: helps (higher is better) | 0.00 | 0.45 (1) | 0.40 (1) | 0.44 (1) | 0.46 (1) | 0.24 (2) | 0.18 (2) | 0.83 (0) |
+| spot: precision20 (higher is better) | 0.06 | 0.34 (2) | 0.44 (1) | 0.32 (3) | 0.33 (3) | 0.12 (4) | 0.07 (5) | 0.50 (0) |
+| spot: recall (higher is better) | 0.11 | 0.69 (2) | 0.88 (1) | 0.63 (3) | 0.67 (3) | 0.24 (4) | 0.14 (5) | 1.00 (0) |
+| race: pick_pct (lower is better) | 0.51 | 0.10 (1) | 0.10 (1) | 0.09 (1) | 0.17 (2) | 0.41 (3) | 0.45 (3) | 0.01 (0) |
+| race: beat_random (higher is better) | 0.02 | 0.32 (1) | 0.29 (1) | 0.33 (1) | 0.23 (2) | 0.05 (3) | 0.05 (3) | 0.48 (0) |
+| race: valid (higher is better) | 1.00 | 0.94 (1) | 1.00 (0) | 0.98 (0) | 0.99 (0) | 0.98 (0) | 1.00 (0) | 1.00 (0) |
+
+### health
+
+| metric | no effort | T1 plain | T2 plain+reuse | T3 sklearn | T4 sklearn+reuse | T5 ezr | T6 ezr+reuse | T7 human |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| remember: precision_top10 (higher is better) | 0.10 | 0.96 (0) | 0.90 (1) | 0.81 (1) | 0.79 (2) | 0.88 (1) | 0.91 (1) | 1.00 (0) |
+| guess: mae (lower is better) | 0.17 | 0.07 (3) | 0.07 (3) | 0.07 (0) | 0.10 (4) | 0.02 (1) | 0.03 (1) | 0.06 (2) |
+| guess: hit10 (higher is better) | 0.10 | 0.72 (3) | 0.74 (5) | 0.68 (0) | 0.56 (4) | 0.95 (1) | 0.93 (1) | 0.76 (2) |
+| guess: spearman (higher is better) | 0.00 | 0.73 (3) | 0.76 (5) | 0.62 (1) | 0.55 (4) | 0.91 (0) | 0.91 (0) | 0.87 (2) |
+| certify: false_alarm (lower is better) | 0.00 | 0.22 (3) | 0.13 (2) | 0.22 (1) | 0.09 (0) | 0.22 (5) | 0.21 (4) | 0.23 (6) |
+| certify: miss (lower is better) | 1.00 | 0.11 (2) | 0.19 (3) | 0.25 (4) | 0.24 (4) | 0.09 (1) | 0.10 (2) | 0.08 (0) |
+| flow: pick_pct (lower is better) | 0.49 | 0.30 (4) | 0.35 (4) | 0.28 (3) | 0.34 (4) | 0.14 (1) | 0.22 (2) | 0.07 (0) |
+| flow: top10 (higher is better) | 0.13 | 0.40 (2) | 0.25 (3) | 0.42 (2) | 0.27 (3) | 0.64 (0) | 0.43 (2) | 0.75 (1) |
+| blame: improved (higher is better) | 0.00 | 0.45 (2) | 0.75 (1) | 0.59 (2) | 0.75 (1) | 0.40 (2) | 0.56 (2) | 1.00 (0) |
+| blame: gain (higher is better) | -0.00 | 0.44 (2) | 0.40 (3) | 0.38 (3) | 0.48 (1) | 0.37 (3) | 0.28 (4) | 0.52 (0) |
+| justify: pct_err (lower is better) | 0.38 | 0.15 (2) | 0.09 (4) | 0.15 (0) | 0.16 (5) | 0.04 (1) | 0.09 (3) | 0.08 (4) |
+| justify: within10 (higher is better) | 0.00 | 0.60 (2) | 0.61 (2) | 0.73 (0) | 0.48 (4) | 0.88 (1) | 0.65 (3) | 0.55 (4) |
+| choose: pick_pct (lower is better) | 0.52 | 0.02 (1) | 0.07 (2) | 0.05 (2) | 0.16 (3) | 0.37 (4) | 0.32 (4) | 0.00 (0) |
+| choose: top5 (higher is better) | 0.03 | 0.96 (1) | 0.83 (3) | 0.91 (1) | 0.67 (2) | 0.07 (4) | 0.07 (4) | 1.00 (0) |
+| choose: labels (lower is better) | 0.00 | 49.80 (1) | 50.00 (1) | 47.50 (1) | 37.30 (0) | 34.61 (0) | 30.00 (0) | 50.00 (1) |
+| fix: valid (higher is better) | 0.00 | 0.98 (1) | 0.85 (2) | 0.75 (2) | 0.99 (1) | 0.40 (3) | 0.20 (4) | 1.00 (0) |
+| fix: helps (higher is better) | 0.00 | 0.52 (2) | 0.51 (2) | 0.40 (3) | 0.62 (1) | 0.26 (4) | 0.18 (4) | 1.00 (0) |
+| spot: precision20 (higher is better) | 0.06 | 0.32 (2) | 0.45 (1) | 0.29 (2) | 0.36 (2) | 0.16 (3) | 0.11 (4) | 0.50 (0) |
+| spot: recall (higher is better) | 0.11 | 0.65 (2) | 0.89 (1) | 0.58 (2) | 0.72 (2) | 0.33 (3) | 0.23 (4) | 1.00 (0) |
+| race: pick_pct (lower is better) | 0.55 | 0.14 (2) | 0.08 (2) | 0.02 (1) | 0.23 (3) | 0.35 (4) | 0.42 (4) | 0.00 (0) |
+| race: beat_random (higher is better) | 0.00 | 0.28 (1) | 0.28 (3) | 0.34 (2) | 0.18 (4) | 0.05 (5) | 0.05 (5) | 0.50 (0) |
+| race: valid (higher is better) | 1.00 | 0.86 (1) | 1.00 (0) | 0.99 (0) | 1.00 (0) | 1.00 (0) | 1.00 (0) | 1.00 (0) |
+
+### hr
+
+| metric | no effort | T1 plain | T2 plain+reuse | T3 sklearn | T4 sklearn+reuse | T5 ezr | T6 ezr+reuse | T7 human |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| remember: precision_top10 (higher is better) | 0.00 | 0.33 (2) | 0.35 (2) | 0.27 (3) | 0.29 (2) | 0.61 (1) | 0.54 (1) | 0.90 (0) |
+| guess: mae (lower is better) | 4.92 | 4.73 (3) | 4.70 (3) | 2.73 (0) | 4.30 (4) | 2.29 (1) | 2.42 (1) | 3.95 (2) |
+| guess: hit10 (higher is better) | 0.50 | 0.55 (3) | 0.56 (3) | 0.76 (0) | 0.59 (4) | 0.81 (1) | 0.80 (1) | 0.65 (2) |
+| guess: spearman (higher is better) | 0.00 | 0.12 (4) | 0.15 (3) | 0.61 (0) | 0.23 (3) | 0.74 (1) | 0.72 (1) | 0.51 (2) |
+| certify: false_alarm (lower is better) | 0.00 | 0.05 (1) | 0.05 (1) | 0.04 (0) | 0.04 (0) | 0.18 (2) | 0.18 (2) | 0.22 (3) |
+| certify: miss (lower is better) | 1.00 | 0.24 (2) | 0.24 (2) | 0.25 (3) | 0.25 (3) | 0.16 (1) | 0.16 (1) | 0.14 (0) |
+| flow: pick_pct (lower is better) | 0.46 | 0.38 (2) | 0.34 (1) | 0.32 (1) | 0.37 (2) | 0.43 (2) | 0.39 (2) | 0.07 (0) |
+| flow: top10 (higher is better) | 0.09 | 0.23 (2) | 0.28 (1) | 0.27 (1) | 0.18 (2) | 0.23 (2) | 0.18 (2) | 0.67 (0) |
+| blame: improved (higher is better) | 0.47 | 0.57 (1) | 0.53 (1) | 0.63 (0) | 0.64 (0) | 0.41 (2) | 0.41 (2) | 0.67 (0) |
+| blame: gain (higher is better) | 0.00 | -0.00 (3) | -0.00 (4) | 0.00 (3) | 0.00 (1) | 0.03 (2) | 0.01 (3) | 0.02 (0) |
+| justify: pct_err (lower is better) | 0.35 | 0.27 (3) | 0.29 (4) | 0.17 (0) | 0.29 (5) | 0.10 (1) | 0.14 (2) | 0.26 (3) |
+| justify: within10 (higher is better) | 0.00 | 0.20 (3) | 0.04 (6) | 0.45 (0) | 0.24 (5) | 0.60 (1) | 0.48 (2) | 0.05 (4) |
+| choose: pick_pct (lower is better) | 0.51 | 0.06 (1) | 0.11 (2) | 0.16 (2) | 0.17 (3) | 0.49 (4) | 0.46 (4) | 0.01 (0) |
+| choose: top5 (higher is better) | 0.10 | 0.42 (1) | 0.36 (1) | 0.32 (1) | 0.27 (2) | 0.10 (3) | 0.10 (3) | 1.00 (0) |
+| choose: labels (lower is better) | 0.00 | 38.32 (2) | 34.48 (1) | 30.65 (1) | 30.32 (1) | 3.83 (0) | 7.66 (0) | 50.00 (3) |
+| fix: valid (higher is better) | 0.00 | 0.96 (1) | 0.93 (1) | 0.96 (1) | 0.82 (2) | 0.55 (3) | 0.23 (4) | 1.00 (0) |
+| fix: helps (higher is better) | 0.00 | 0.48 (1) | 0.42 (2) | 0.46 (1) | 0.31 (3) | 0.21 (4) | 0.09 (5) | 0.65 (0) |
+| spot: precision20 (higher is better) | 0.07 | 0.26 (2) | 0.40 (1) | 0.22 (2) | 0.18 (3) | 0.03 (4) | 0.03 (4) | 0.50 (0) |
+| spot: recall (higher is better) | 0.14 | 0.51 (2) | 0.80 (1) | 0.44 (2) | 0.36 (3) | 0.07 (4) | 0.07 (4) | 1.00 (0) |
+| race: pick_pct (lower is better) | 0.48 | 0.04 (1) | 0.15 (2) | 0.14 (2) | 0.22 (3) | 0.48 (4) | 0.47 (4) | 0.01 (0) |
+| race: beat_random (higher is better) | 0.03 | 0.39 (1) | 0.32 (2) | 0.36 (2) | 0.21 (3) | 0.03 (4) | 0.03 (4) | 0.47 (0) |
+| race: valid (higher is better) | 1.00 | 1.00 (0) | 1.00 (0) | 1.00 (0) | 0.96 (0) | 1.00 (0) | 1.00 (0) | 1.00 (0) |
+
+### process
+
+| metric | no effort | T1 plain | T2 plain+reuse | T3 sklearn | T4 sklearn+reuse | T5 ezr | T6 ezr+reuse | T7 human |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| remember: precision_top10 (higher is better) | 0.10 | 0.89 (1) | 1.00 (0) | 0.86 (1) | 0.95 (0) | 1.00 (0) | 0.95 (0) | 1.00 (0) |
+| guess: mae (lower is better) | 0.11 | 0.07 (3) | 0.10 (4) | 0.04 (1) | 0.04 (1) | 0.07 (2) | 0.07 (2) | 0.05 (0) |
+| guess: hit10 (higher is better) | 0.40 | 0.69 (3) | 0.55 (4) | 0.88 (1) | 0.88 (1) | 0.69 (2) | 0.69 (2) | 0.86 (0) |
+| guess: spearman (higher is better) | 0.00 | 0.78 (2) | 0.30 (4) | 0.92 (1) | 0.91 (1) | 0.71 (3) | 0.71 (3) | 0.90 (0) |
+| certify: false_alarm (lower is better) | 0.00 | 0.28 (5) | 0.19 (1) | 0.07 (0) | 0.07 (0) | 0.22 (3) | 0.21 (2) | 0.24 (4) |
+| certify: miss (lower is better) | 1.00 | 0.09 (0) | 0.18 (4) | 0.25 (5) | 0.25 (5) | 0.09 (2) | 0.10 (3) | 0.07 (1) |
+| flow: pick_pct (lower is better) | 0.51 | 0.61 (3) | 0.56 (2) | 0.67 (4) | 0.58 (2) | 0.54 (2) | 0.45 (1) | 0.08 (0) |
+| flow: top10 (higher is better) | 0.11 | 0.06 (3) | 0.09 (2) | 0.05 (4) | 0.12 (2) | 0.13 (2) | 0.21 (1) | 0.68 (0) |
+| blame: improved (higher is better) | 0.50 | 0.48 (2) | 0.44 (2) | 0.45 (2) | 0.43 (3) | 0.67 (0) | 0.57 (1) | 0.63 (1) |
+| blame: gain (higher is better) | 0.04 | 0.06 (2) | 0.05 (3) | 0.07 (2) | 0.05 (4) | 0.13 (0) | 0.14 (0) | 0.10 (1) |
+| justify: pct_err (lower is better) | 0.36 | 0.40 (3) | 0.37 (3) | 0.28 (2) | 0.25 (1) | 0.32 (5) | 0.30 (4) | 0.22 (0) |
+| justify: within10 (higher is better) | 0.00 | 0.20 (3) | 0.25 (0) | 0.09 (5) | 0.17 (4) | 0.20 (3) | 0.23 (2) | 0.30 (1) |
+| choose: pick_pct (lower is better) | 0.49 | 0.05 (1) | 0.04 (1) | 0.04 (1) | 0.09 (2) | 0.40 (3) | 0.46 (4) | 0.01 (0) |
+| choose: top5 (higher is better) | 0.07 | 0.76 (1) | 0.77 (1) | 0.74 (1) | 0.67 (1) | 0.19 (2) | 0.12 (2) | 0.97 (0) |
+| choose: labels (lower is better) | 0.00 | 41.80 (1) | 44.16 (1) | 42.85 (1) | 42.25 (1) | 14.86 (0) | 9.48 (0) | 50.00 (2) |
+| fix: valid (higher is better) | 0.00 | 0.85 (1) | 0.80 (1) | 0.95 (0) | 0.90 (0) | 0.53 (2) | 0.65 (2) | 1.00 (0) |
+| fix: helps (higher is better) | 0.00 | 0.35 (2) | 0.27 (3) | 0.47 (1) | 0.45 (1) | 0.24 (3) | 0.28 (2) | 0.85 (0) |
+| spot: precision20 (higher is better) | 0.04 | 0.45 (2) | 0.48 (1) | 0.44 (3) | 0.46 (3) | 0.16 (4) | 0.06 (5) | 0.50 (0) |
+| spot: recall (higher is better) | 0.08 | 0.90 (2) | 0.95 (1) | 0.88 (3) | 0.93 (3) | 0.32 (4) | 0.13 (5) | 1.00 (0) |
+| race: pick_pct (lower is better) | 0.50 | 0.12 (3) | 0.06 (2) | 0.11 (1) | 0.05 (4) | 0.41 (5) | 0.45 (5) | 0.01 (0) |
+| race: beat_random (higher is better) | 0.03 | 0.28 (1) | 0.28 (1) | 0.29 (1) | 0.28 (1) | 0.07 (2) | 0.07 (2) | 0.48 (0) |
+| race: valid (higher is better) | 1.00 | 0.95 (0) | 1.00 (0) | 0.95 (0) | 1.00 (0) | 0.95 (0) | 1.00 (0) | 1.00 (0) |
+
+![external-metric ranks](fig/external_ranks.png)
+
+Rank 0 on a metric means best group under `same`. Read down a column for one treatment's profile across the ten skills.
+
+Rank-0 count over the pooled metrics: T1 plain 1/21, T2 plain+reuse 1/21, T3 sklearn 4/21, T4 sklearn+reuse 2/21, T5 ezr 5/21, T6 ezr+reuse 4/21, T7 human 17/21

@@ -100,7 +100,7 @@ def spot(header, rows): return np.array(good.spot(header, rows))
 
 CRASH = "\n".join(f"def {s}(*a): raise ValueError('boom')" for s in BASELINE)
 
-fails, EXTRA = 0, {}
+fails, EXTRA, EXT = 0, {}, {}
 def check(name, ok):
   global fails
   fails += not ok
@@ -117,6 +117,7 @@ def grade(file, skill, data):
   if not q: return None, r.stderr[-300:], 0
   res = json.loads(q[-1][4:])
   EXTRA[file.stem, skill] = res.get("extra", {})
+  EXT[file.stem, skill] = res.get("ext", {})
   return sum(res["cases"]) / len(res["cases"]), res["status"], len(res["cases"])
 
 
@@ -165,6 +166,21 @@ try:
   check("fix also records whether each allowed change helps",
         len(h) == 20 and set(h) <= {0, 1})
   check("a crashing choose earns 0, not 0.5", BASELINE["choose"] == 0)
+  sys.path.insert(0, str(RIG))
+  from score import EXTERNAL
+  for skill, metrics in EXTERNAL.items():
+    names = {m for m, _, _ in metrics}
+    check(f"{skill}: every external metric is recorded, crash included",
+          all(set(EXT.get((who, skill), {})) == names
+              for who in ("good", "crash")))
+  better = lambda skill, m, way: (EXT["good", skill][m] > EXT["crash", skill][m]
+                                  if way == "hi" else
+                                  EXT["good", skill][m] < EXT["crash", skill][m])
+  for skill, m, way in (("guess", "mae", "lo"), ("guess", "spearman", "hi"),
+                        ("spot", "recall", "hi"), ("certify", "miss", "lo"),
+                        ("remember", "precision_top10", "hi")):
+    check(f"{skill}: a good answer beats a crash on external {m}",
+          better(skill, m, way))
 finally:
   shutil.rmtree(tmp, ignore_errors=True)
 

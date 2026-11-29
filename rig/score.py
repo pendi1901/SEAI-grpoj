@@ -17,6 +17,11 @@ Outputs, beside the calls log:
   scores.csv    one row per program: Q and what happened
   cases.jsonl   one line per program: the per-test-case numbers, which
                 are what `same` compares across treatments
+  external.jsonl  (with --external) one line per program: business-facing
+                metrics per skill (precision, MAE, false-alarm rate...),
+                listed in EXTERNAL below and docs/external-metrics.md. A
+                program that fails gets what a no-effort stub program earns
+                on the same test cases, as Q gives a failure the baseline.
 
 Each program is graded in its own child process with a time limit.
 Written with LLM help; experiment tooling, not part of treatment 7.
@@ -54,6 +59,7 @@ class Data:
   "Train rows (what skills learn from) and test rows (what they face)."
   def __init__(i, train, test, levers=()):
     i.header, a = read(train)
+    i.train = train
     _, b = read(test)
     i.num = [c[0].isupper() for c in i.header]
     i.goal = [k for k, c in enumerate(i.header) if c[-1] in "+-"]
@@ -68,7 +74,7 @@ class Data:
         v = [r[k] for r in i.rows if r[k] != "?"]
         i.lo[k], i.hi[k] = min(v), max(v)
         i.mu[k], i.sd[k] = st.mean(v), st.pstdev(v)
-    i.levers, i.extra = {}, {}
+    i.levers, i.extra, i.ext = {}, {}, {}
     for name in levers:
       k = i.header.index(name)
       i.levers[name] = ((i.lo[k], i.hi[k]) if i.num[k] else
@@ -157,7 +163,81 @@ def labeller(D, pool):
       raise Invalid("asked for more than 50 labels")
     asked.add(j)
     return [pool[j][k] for k in D.goal]
+  label.asked = asked
   return label
+
+
+# -- external metrics: what the customer gets, not how the code was built.
+# Each q_* below also records a few of these in D.ext (name -> list); the
+# program's value for a metric is the mean of its list. The third field
+# says which way is better, so the report ranks them the right way round.
+EXTERNAL = dict(
+  remember=[("precision_top10", "share of returned rows truly in the test set's best 10%", "hi")],
+  guess=[("mae", "mean absolute error on the first goal, in its own units", "lo"),
+         ("hit10", "share of guesses within 10% of the goal's range", "hi"),
+         ("spearman", "rank agreement between guesses and truth", "hi")],
+  certify=[("false_alarm", "says 'different' when both samples share an origin", "lo"),
+           ("miss", "says 'same' when one sample was shifted", "lo")],
+  flow=[("pick_pct", "share of the stream better than the accepted row", "lo"),
+        ("top10", "share of streams where the accepted row is in the best 10%", "hi")],
+  blame=[("improved", "share of bad rows helped more by the blamed columns than by random ones", "hi"),
+         ("gain", "estimated drop in badness when the blamed columns are reset", "hi")],
+  justify=[("pct_err", "absolute error of the claimed percentile", "lo"),
+           ("within10", "share of claims within 10 percentile points", "hi")],
+  choose=[("pick_pct", "share of the 150-row pool better than the chosen row", "lo"),
+          ("top5", "share of runs where the chosen row is in the pool's best 5%", "hi"),
+          ("labels", "labels spent per run (budget 50)", "lo")],
+  fix=[("valid", "share of changes using only allowed columns and values", "hi"),
+       ("helps", "share of changes that also lower the row's estimated badness", "hi")],
+  spot=[("precision20", "share of the 20 suspects that were planted errors", "hi"),
+        ("recall", "share of the 10 planted errors found among the 20 suspects", "hi")],
+  race=[("pick_pct", "share of the pool better than the winning strategy's row", "lo"),
+        ("beat_random", "share of runs beating the best of 50 random rows", "hi"),
+        ("valid", "share of runs that followed the rules", "hi")])
+
+
+def ext(D, **kv):
+  for k, v in kv.items(): D.ext.setdefault(k, []).append(float(v))
+
+
+def pct_in(D, pool, row):
+  "Share of POOL strictly better than ROW (0 = it was the best)."
+  me = D.d(row)
+  return sum(D.d(r) < me - 1e-12 for r in pool) / len(pool)
+
+
+def spearman(xs, ys):
+  def rk(v):
+    order = sorted(range(len(v)), key=lambda j: v[j])
+    r, j = [0.0] * len(v), 0
+    while j < len(order):
+      k = j
+      while k + 1 < len(order) and v[order[k + 1]] == v[order[j]]: k += 1
+      for m in range(j, k + 1): r[order[m]] = (j + k) / 2
+      j = k + 1
+    return r
+  a, b = rk(xs), rk(ys)
+  ma, mb = st.mean(a), st.mean(b)
+  num = sum((p - ma) * (q - mb) for p, q in zip(a, b))
+  den = (sum((p - ma) ** 2 for p in a) * sum((q - mb) ** 2 for q in b)) ** .5
+  return num / den if den else 0.0
+
+
+def stub(skill, D):
+  "A no-effort program for SKILL: what a failure is charged on externals."
+  g = D.goal[0]
+  return dict(
+    remember=lambda h, rows: list(range(max(1, len(rows) // 20))),
+    guess=lambda h, train, test: [st.mean(r[g] for r in train)] * len(test),
+    certify=lambda xs, ys: True,
+    flow=lambda h, row, seen: True,
+    blame=lambda h, rows: [D.header[D.x[0]]],
+    justify=lambda h, rows, row: (0.5, "no idea"),
+    choose=lambda h, rows, label: 0,
+    fix=lambda h, row, levers: {},
+    spot=lambda h, rows: list(range(TOP)),
+    race=lambda h, rows, label: {"tried": ["random", "b", "c"], "row": 0},
+  )[skill]
 
 
 def versus_random(D, pool, mine, rnd):
@@ -174,6 +254,9 @@ def q_remember(f, D, rnd):
     raise Invalid("must return 1 row to 5% of rows")
   dumb = st.mean(st.median(D.d(r) for r in rnd.sample(D.test, len(got)))
                  for _ in range(20))
+  ds = sorted(D.d(r) for r in D.test)
+  cut = ds[max(0, len(ds) // 10 - 1)]
+  for j in got: ext(D, precision_top10=D.d(D.test[j]) <= cut)
   return [1 - D.d(D.test[j]) / dumb for j in got]
 
 
@@ -184,7 +267,13 @@ def q_guess(f, D, rnd):
   if len(got) != len(D.test): raise Invalid("one number per test row")
   mu = st.mean(r[k] for r in train)
   dumb = st.mean(abs(mu - r[k]) for r in D.test) + 1e-32
-  return [1 - abs(float(g) - r[k]) / dumb for g, r in zip(got, D.test)]
+  out = [1 - abs(float(g) - r[k]) / dumb for g, r in zip(got, D.test)]
+  span = (D.hi[k] - D.lo[k]) or 1
+  truth, guesses = [r[k] for r in D.test], [float(x) for x in got]
+  for x, t in zip(guesses, truth):
+    ext(D, mae=abs(x - t), hit10=abs(x - t) <= .1 * span)
+  ext(D, spearman=spearman(guesses, truth))
+  return out
 
 
 def q_certify(f, D, rnd):
@@ -197,7 +286,10 @@ def q_certify(f, D, rnd):
     same = j % 2 == 0
     shift = 0 if same else (.5, 1, 2)[(j // 2) % 3] * sd
     xs, ys = [gen() for _ in range(n)], [gen() + shift for _ in range(n)]
-    out.append(int(bool(f(xs, ys)) == same))
+    said = bool(f(xs, ys))
+    if same: ext(D, false_alarm=not said)
+    else: ext(D, miss=said)
+    out.append(int(said == same))
   return out
 
 
@@ -210,6 +302,8 @@ def q_flow(f, D, rnd):
     for j, row in enumerate(pool):
       if f(D.header[:], row[:], copy(pool[:j])):
         pick = row; break
+    p = pct_in(D, pool, pick)
+    ext(D, pick_pct=p, top10=p < .1)
     out.append(1 - D.d(pick) / avg)
   return out
 
@@ -232,7 +326,10 @@ def q_blame(f, D, rnd):
   out = []
   for row in D.worst(30, rnd):
     old = guess(row)
-    out.append(gain(row, old, got) - st.mean(gain(row, old, c) for c in rivals))
+    mine = gain(row, old, got)
+    v = mine - st.mean(gain(row, old, c) for c in rivals)
+    ext(D, improved=v > 0, gain=mine)
+    out.append(v)
   return out
 
 
@@ -245,6 +342,7 @@ def q_justify(f, D, rnd):
     if not isinstance(why, str) or not why.strip():
       raise Invalid("no reason given")
     errs.append(abs(float(p) - truth))
+    ext(D, pct_err=errs[-1], within10=errs[-1] <= .1)
     dumb.append(abs(.5 - truth))
   m = st.mean(dumb) + 1e-32
   return [(b - e) / m for e, b in zip(errs, dumb)]
@@ -254,8 +352,10 @@ def q_choose(f, D, rnd):
   out = []
   for _ in range(RUNS):
     pool = rnd.sample(D.test, min(POOL, len(D.test)))
-    got = indices([f(D.header[:], [D.hide(r) for r in pool],
-                     labeller(D, pool))], len(pool))
+    lab = labeller(D, pool)
+    got = indices([f(D.header[:], [D.hide(r) for r in pool], lab)], len(pool))
+    p = pct_in(D, pool, pool[got[0]])
+    ext(D, pick_pct=p, top5=p < .05, labels=len(lab.asked))
     out.append(versus_random(D, pool, got[0], rnd))
   return out
 
@@ -287,6 +387,7 @@ def q_fix(f, D, rnd):
       out.append(0); helps.append(0); fails.append(e)
   if len(fails) == len(out): raise fails[0]      # never worked: an error
   D.extra = dict(fix_helps=helps)
+  D.ext = dict(valid=[float(v) for v in out], helps=[float(v) for v in helps])
   return out
 
 
@@ -300,7 +401,9 @@ def q_spot(f, D, rnd):
       k = rnd.choice(nums)
       rows[j][k] = D.mu[k] + rnd.choice((-1, 1)) * 6 * D.sd[k]
     got = indices(f(D.header[:], copy(rows)), len(rows))[:TOP]
-    out.append(sum(j in wrong for j in got) / TOP)
+    hits = sum(j in wrong for j in got)
+    ext(D, precision20=hits / TOP, recall=hits / INJECT)
+    out.append(hits / TOP)
   return out
 
 
@@ -314,8 +417,11 @@ def q_race(f, D, rnd):
       if len(tried) < 3 or "random" not in tried:
         raise Invalid("needs three strategies, one named random")
       row = indices([got["row"]], len(pool))[0]
-      out.append(versus_random(D, pool, row, rnd))
+      v = versus_random(D, pool, row, rnd)
+      ext(D, pick_pct=pct_in(D, pool, pool[row]), beat_random=v == 1, valid=1)
+      out.append(v)
     except Exception as e:                       # an invalid race has failed
+      ext(D, pick_pct=.5, beat_random=0, valid=0)  # as if it picked at random
       out.append(0); fails.append(e)
   if len(fails) == len(out): raise fails[0]      # never worked: an error
   return out
@@ -349,9 +455,15 @@ def child(file, skill, train, test, levers):
     status = "invalid" if isinstance(e, Invalid) else "error"
     detail = f"{type(e).__name__}: {e}"[:200]
     cases = [BASELINE[skill]] * ncases(skill, D)
+  extra = D.extra
+  if status != "ok":                            # externals of a no-effort
+    D.ext = {}                                  # program on the same cases
+    with contextlib.redirect_stdout(io.StringIO()):
+      SCORERS[skill](stub(skill, D), D, random.Random(seed))
+  ext_ = {k: round(st.mean(v), 4) for k, v in D.ext.items() if v}
   print("@@Q " + json.dumps(dict(status=status, detail=detail,
                                  cases=[round(v, 4) for v in cases],
-                                 extra=D.extra)))
+                                 extra=extra, ext=ext_)))
 
 
 # -- contract check: training rows only, used by the runner's repair round
@@ -445,6 +557,12 @@ def grade(cfg, call, timeout):
   key = dict(domain=call["domain"], treatment=call["treatment"],
              trial=call["trial"], step=call["step"], skill=skill,
              dir=call["dir"])
+  if cfg.get("external"):                       # externals only: scores.csv
+    ext_ = res.get("ext") or no_effort(skill, D)  # and cases.jsonl untouched
+    with LOCK, open(cfg["external"], "a", encoding="utf8") as fh:
+      fh.write(json.dumps(dict(key, status=res["status"],
+                               q=round(st.mean(cases), 4), ext=ext_)) + "\n")
+    return dict(key, status=res["status"])
   out = dict(key, q=round(st.mean(cases), 4), n=len(cases),
              status=res["status"], detail=res["detail"],
              secs=round(time.time() - t, 1))
@@ -461,6 +579,20 @@ def grade(cfg, call, timeout):
   return out
 
 
+NO_EFFORT = {}
+def no_effort(skill, D):
+  "Externals of the stub on this domain: for programs that never ran."
+  key = (D.train, skill)
+  with LOCK:
+    if key not in NO_EFFORT:
+      D.ext = {}
+      seed = zlib.crc32(f"{Path(D.train).name}/{skill}".encode())
+      with contextlib.redirect_stdout(io.StringIO()):
+        SCORERS[skill](stub(skill, D), D, random.Random(seed))
+      NO_EFFORT[key] = {k: round(st.mean(v), 4) for k, v in D.ext.items() if v}
+  return NO_EFFORT[key]
+
+
 def main():
   if len(sys.argv) > 1 and sys.argv[1] == "--one":
     return child(*sys.argv[2:7])
@@ -470,10 +602,14 @@ def main():
   ap.add_argument("--config")
   ap.add_argument("--workers", type=int, default=4)
   ap.add_argument("--timeout", type=int, default=300)
+  ap.add_argument("--external", action="store_true",
+                  help="re-grade every program for external metrics only")
   a = ap.parse_args()
   cfg = run.load_config(a.config)
   cfg["scores"] = cfg["log"].with_name("scores.csv")
   cfg["cases"] = cfg["log"].with_name("cases.jsonl")
+  if a.external:
+    cfg["external"] = cfg["scores"] = cfg["log"].with_name("external.jsonl")
   if not cfg["log"].exists(): sys.exit(f"nothing to score: no {cfg['log']}")
   lock = cfg["log"].with_name("scoring.lock")   # one scorer per results
   try:                                          # folder, or rows duplicate
@@ -490,8 +626,12 @@ def main():
 
 def score_all(cfg, a):
   calls = list(csv.DictReader(open(cfg["log"], encoding="utf8")))
-  done = ({r["dir"] for r in csv.DictReader(open(cfg["scores"],
-           encoding="utf8"))} if cfg["scores"].exists() else set())
+  if cfg.get("external"):
+    done = ({json.loads(l)["dir"] for l in open(cfg["scores"], encoding="utf8")
+             if l.strip()} if cfg["scores"].exists() else set())
+  else:
+    done = ({r["dir"] for r in csv.DictReader(open(cfg["scores"],
+             encoding="utf8"))} if cfg["scores"].exists() else set())
   todo = [c for c in calls if c["dir"] not in done]
   print(f"{len(todo)} programs to score ({len(done)} already done)")
   with ThreadPoolExecutor(a.workers) as ex:

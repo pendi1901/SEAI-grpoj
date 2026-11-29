@@ -45,7 +45,13 @@ every library but never raised quality. T7's 23 lines per step leave out
 (process 8 h, health 2 h, HR 2.5 h); most health and HR steps are copies
 or small adaptations of the process ones.
 
-All tables and plots are in [results/report.md](results/report.md).
+Beyond these internal metrics, every program is also scored on 22
+external, customer-facing metrics (precision of the short-list, MAE,
+false-alarm and miss rates, planted errors caught...), ranked across
+T1-T7 with `same`: [docs/external-metrics.md](docs/external-metrics.md).
+
+The write-up is [docs/report.md](docs/report.md). All tables and plots are
+in [results/report.md](results/report.md).
 
 ## Running it
 
@@ -53,6 +59,7 @@ All tables and plots are in [results/report.md](results/report.md).
     python rig/run.py go
     python rig/t7.py
     python rig/score.py --workers 8
+    python rig/score.py --external --workers 8   # external metrics, no LLM
     python rig/report.py
 
 `run.py go` needs a Gemini key in `rig/.secrets/gemini_key` or
