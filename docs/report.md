@@ -62,8 +62,8 @@ rank only if it is "same" as that rank's leader under all three of Cliff's
 delta (< 0.197), Kolmogorov-Smirnov (95%) and Cohen's d (< 0.35).
 Rank 0 is the best group; a shared rank means no meaningful difference.
 
-**Budget.** We fixed the LLM budget at **$15** before the first call ($10
-of free credit plus $5 of our own). See section 5.
+**Budget.** We fixed the LLM budget at **$15** before the first call. See
+section 5.
 
 ## 3. Internal vs external metrics
 
