@@ -1,0 +1,349 @@
+\documentclass[acmsmall,nonacm]{acmart}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\repo}{\url{https://github.com/pendi1901/SEAI-grpoj}}
+
+\begin{document}
+
+\title{Does a Well-Factored Library Mean Less New Code? \\ The Shrinking-Code Experiment on Three Domains}
+
+\author{Ritvik Pendyala}
+\affiliation{\institution{North Carolina State University}\city{Raleigh}\state{NC}\country{USA}}
+\author{Luke Shafer}
+\affiliation{\institution{North Carolina State University}\city{Raleigh}\state{NC}\country{USA}}
+
+\begin{abstract}
+We asked an LLM (Gemini 3.1 Flash-Lite) to build ten data-mining skills, twenty customer asks per
+domain, one step at a time, on three MOOT data sets (software process, project health, HR
+attrition), under six treatments (plain Python, scikit-learn or ezr, each with or without an
+instruction to reuse earlier steps), ten trials each: 3,600 generated programs. A seventh treatment
+is our own code built on shared helpers. Every program was scored on the same held-out rows, on
+internal metrics (new lines, tokens, cost, crashes, a per-skill quality score) and on 22
+customer-facing external metrics, and every comparison is certified with \texttt{same} (Cliff's
+delta, KS, Cohen). The smaller library and the reuse instruction both cut new lines, but neither
+raised quality, and ezr lost badly on the budgeted-search skills. New code per step stayed flat for
+every LLM treatment. Only our designed reuse was best on size and quality together, and its cost fell
+across domains (8, 2 and 2.5 hours; 475, 162 and 139 genuinely new lines). Code, data, tests and
+every number: \repo.
+\end{abstract}
+
+\maketitle
+
+\noindent\textbf{Repository:} \repo\ (public; requirements in \texttt{docs/requirements.md};
+tests and one-command demos in the README).
+
+\section{Hypotheses}
+
+\begin{quote}
+\textbf{The Timm hypothesis.} Neuro-symbolic systems improve when their symbolic half is factored
+into small reusable structures. The ten skills are synonyms: one machine (cluster, tree, leaf)
+wearing ten hats. Hence an LLM, or a human, extends a well-factored library with less new code, and
+fewer errors, than a monolithic one.
+\end{quote}
+\begin{quote}
+\textbf{The rival.} The ten skills are ten separate problems. Factoring buys nothing: skill i+1 costs
+about the same whoever writes it, and whatever library sits underneath.
+\end{quote}
+
+\noindent\textbf{Domains and data.} Three clients on three MOOT data sets, chosen to differ in kind:
+a head of delivery staffing agile programmes (\texttt{process/pom3a}: a simulator, 9 numeric
+inputs, goals Cost$-$, Score$-$, Idle$-$); an analyst tuning a forecasting tool
+(\texttt{hpo/Health-ClosedIssues0000}: a hyperparameter sweep, 4 numeric inputs and one symbolic,
+goals MRE$-$, ACC$+$, PRED40$+$); and a head of people who wants staff to stay longer (IBM HR
+attrition: people records, 32 mixed numeric and text inputs, goals YearsAtCompany$+$,
+YearsInCurrentRole$+$, YearsWithCurrManager$+$). Each uses 1,000 random rows, split once into 800
+training and 200 test rows.
+
+\noindent\textbf{Win conditions (pre-registered).} The metric is new code per step, compared only
+where \texttt{same} certifies a difference; the baseline is the no-reuse treatments (T1, T3, T5).
+\emph{Timm wins} where (a) a reuse treatment or a smaller library is certified to need fewer new
+lines than its baseline \emph{without} being certified worse on quality or errors, and (b) new code
+per step falls along the ladder (follow-ups and later domains cost less). \emph{The rival wins}
+where new code per step stays flat along the ladder and across domains, or where less code is bought
+only with more errors.
+
+\section{Requirements}
+
+Tables~\ref{tab:req-process}--\ref{tab:req-hr} give the twenty asks per domain, in the client's
+words, each tagged with the skill it demos. Asks 1--10 are the first interview, one per skill; asks
+11--20 came from asking for look-alikes, what-ifs, alerts, why-nots and special cases until the
+worries repeated, so each can build on an earlier answer. Full wording, the columns each client may
+change, and the lecturer's sign-off are in \texttt{docs/requirements/}.
+
+\input{requirements.tex}
+
+\section{Methods}
+
+\noindent\textbf{Treatments.} Six LLM treatments and one of our own (Table~\ref{tab:treat}). In
+every LLM treatment the prompt for step $i{+}1$ contains the background library, the code of steps
+$1..i$, the data's header and two sample rows, the skill's contract (the function it must define and
+its rules) and the one-line ask; the reuse treatments add an instruction to reuse earlier steps. T7
+is our own step files written on top of shared helper modules in \texttt{t7/shared/} (278 lines:
+loading, neighbours, outliers, streaming, comparison, search), for all 60 steps.
+
+\begin{table}[tbp]
+\caption{The seven treatments.}
+\label{tab:treat}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+\# & who writes step $i{+}1$ & background code & told to reuse steps $1..i$?\\
+\midrule
+T1, T2 & Gemini & plain Python & no, yes\\
+T3, T4 & Gemini & scikit-learn & no, yes\\
+T5, T6 & Gemini & ezr (\texttt{timm/ezr}, untuned) & no, yes\\
+T7 & the team & our own shared helpers & reuse as much as we can\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Reset protocol and N.} Each step is one stateless API call to
+\texttt{gemini-3.1-flash-lite} (temperature 0.2, a seed per call) with an empty history, written into
+a fresh folder per domain, treatment, trial and step; no memory features, no project context files.
+A returned file gets one repair round: its function is run on a sample of the \emph{training} rows
+under the scorer's rules, and on failure the model gets one more call with its file and the error
+(file paths stripped). There is no second repair. Rate limits and outages are retried and never
+logged as results. $N = 10$ trials per cell: 3 domains $\times$ 20 steps $\times$ 6 treatments
+$\times$ 10 = 3,600 programs, plus 60 for T7. The LLM budget was fixed at \$15 before the first
+call; the 10 trials used \$15.10 (from logged tokens), so nothing further was spent.
+
+\noindent\textbf{Measures.} \emph{New lines} are the non-blank code lines of a step's new file; \emph{\%
+new code} is new lines over all lines so far (steps $1..i$ plus the new one). For T7 these come
+from the git tags (\texttt{process-step01}..\texttt{process-step20}, \texttt{health-t7},
+\texttt{hr-t7}); for T1--T6 from the per-step folders, which hold exactly what a tag would. Every
+program's function is run on the same held-out test cases for its skill; each case is scaled so a
+no-effort answer earns the skill's baseline, $Q$ is the mean, and a crash or broken rule earns the
+baseline on every case. $Q$ is z-scored within each (domain, skill) so skills can be pooled. We also
+re-ran all 3,660 programs locally (no LLM calls) for 22 \emph{external} metrics: what each skill's
+customer gets, e.g.\ precision of the short-list, MAE and Spearman $\rho$ of guesses, false-alarm
+and miss rates of \texttt{certify}, whether \texttt{choose} picks a row in the pool's best 5\%, and
+recall of planted errors. A failed program is charged what a do-nothing stub earns
+(\texttt{docs/external-metrics.md}).
+
+\noindent\textbf{Statistics.} Treatments are ranked with ezr's \texttt{same}: sort by median; a
+treatment joins the current rank only if it is ``same'' as that rank's leader under all of Cliff's
+delta ($<0.197$), Kolmogorov--Smirnov (95\%) and Cohen's $d$ ($<0.35$); otherwise it starts a new
+rank. Rank 0 is best; a shared rank means no certified difference.
+
+\noindent\textbf{ezr tuning.} None. T5 and T6 were given the stock \texttt{ezr.py}; we did not rewire
+\texttt{TBL:label} to an oracle or build the self-tuning csv. ezr lost (Section~\ref{sec:disc}), so
+this is an open gap, reported as such.
+
+\section{Results}
+
+\subsection{The histograms}
+Figure~\ref{fig:hist} plots \% new code per step, one line per treatment, per domain. Every line
+falls, the no-reuse treatments' included. That fall is mostly arithmetic: the denominator is all the
+code so far, so it grows every step whether or not anything is reused. The absolute new lines per
+step (Table~\ref{tab:main}) are the test of the rival's ``skill $i{+}1$ costs about the same''.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.32\textwidth]{fig/process.png}\hfill
+\includegraphics[width=0.32\textwidth]{fig/health.png}\hfill
+\includegraphics[width=0.32\textwidth]{fig/hr.png}
+\caption{\% new code per step (median over trials), one line per treatment: process, health, HR
+(left to right). T7 (black) comes from the git tags.}
+\label{fig:hist}
+\end{figure}
+
+\subsection{New code and quality, with \texttt{same}}
+
+\begin{table}[tbp]
+\caption{Median new lines per step (lower is better) and median quality $z$ (higher is better), with
+\texttt{same} rank in brackets (0 = best group). 200 programs per LLM cell per domain, 20 for T7;
+pooled = all three domains.}
+\label{tab:main}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{new lines per step} & \multicolumn{4}{c}{quality $z$}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+treatment & process & health & HR & pooled & process & health & HR & pooled\\
+\midrule
+T1 plain & 52 (4) & 57 (5) & 57 (5) & 56 (4) & 0.25 (2) & 0.36 (2) & 0.35 (2) & 0.29 (2)\\
+T2 plain+reuse & 46 (3) & 52 (4) & 52 (4) & 49 (3) & 0.25 (2) & 0.36 (2) & 0.22 (2) & 0.26 (2)\\
+T3 sklearn & 53 (4) & 56 (5) & 55 (5) & 55 (4) & 0.38 (1) & 0.43 (1) & 0.62 (1) & 0.46 (1)\\
+T4 sklearn+reuse & 47 (3) & 51 (3) & 47 (3) & 49 (3) & 0.38 (1) & 0.34 (2) & 0.13 (3) & 0.34 (2)\\
+T5 ezr & 43 (2) & 40 (2) & 41 (2) & 41 (2) & $-$0.01 (3) & 0.21 (3) & $-$0.68 (4) & $-$0.01 (3)\\
+T6 ezr+reuse & 39 (1) & 36 (1) & 38 (1) & 37 (1) & $-$0.01 (3) & 0.10 (3) & $-$0.68 (4) & $-$0.26 (3)\\
+T7 ours & 23 (0) & 23 (0) & 24 (0) & 23 (0) & 0.82 (0) & 0.66 (0) & 0.93 (0) & 0.79 (0)\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Every certified difference in Table~\ref{tab:main} holds in all three domains: the reuse
+instruction cuts new lines for every library (T2 below T1, T4 below T3, T6 below T5); ezr needs fewer
+lines than plain Python or scikit-learn; T7 needs the fewest. On quality the instruction never helps
+(T2 and T1, T6 and T5 share a rank everywhere) and hurts scikit-learn on health and HR; ezr is last
+in every domain; T7 is first in every domain.
+
+\noindent\textbf{Along the ladder.} Table~\ref{tab:ladder} compares new lines for asks 1--10 with
+asks 11--20, which were written to build on them. Under \texttt{same}, follow-ups were longer for
+T1, T3 and T5, unchanged for T4, T6 and T7, and slightly shorter only for T2.
+
+\begin{table}[tbp]
+\caption{Median new lines, asks 1--10 vs 11--20, all domains (300 programs per half per LLM
+treatment, 30 for T7), and whether \texttt{same} certifies a difference.}
+\label{tab:ladder}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& T1 & T2 & T3 & T4 & T5 & T6 & T7\\
+\midrule
+asks 1--10 & 54 & 50 & 54 & 48.5 & 39 & 37 & 23\\
+asks 11--20 & 58 & 49 & 56.5 & 50 & 44 & 37.5 & 23\\
+\texttt{same}? & longer & shorter & longer & same & longer & same & same\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Errors, cost and external metrics}
+
+\begin{table}[tbp]
+\caption{Competency and cost, all domains. ``Worked'' = the function ran under the scorer's rules
+on the test rows. Tokens and cost are LLM calls including the repair round.}
+\label{tab:cost}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& T1 & T2 & T3 & T4 & T5 & T6 & T7\\
+\midrule
+worked (process) & 197 & 199 & 198 & 199 & 175 & 167 & 20/20\\
+worked (health) & 198 & 198 & 185 & 181 & 183 & 178 & 20/20\\
+worked (HR) & 197 & 190 & 186 & 155 & 162 & 161 & 20/20\\
+worked, \% of 600 & 99 & 98 & 95 & 89 & 87 & 84 & 100\\
+tokens in / out (M) & 5.47/0.50 & 5.18/0.46 & 5.67/0.52 & 6.00/0.54 & 9.96/0.55 & 9.78/0.49 & 0\\
+cost & \$2.12 & \$1.98 & \$2.20 & \$2.30 & \$3.31 & \$3.18 & 12.5 h of ours\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Of 3,600 LLM programs, 3,309 (92\%) worked (Table~\ref{tab:cost}). The 291 failures are not spread
+out: 74\% are in two skills, \texttt{race} and \texttt{choose}, mostly ezr (T6 failed \texttt{race}
+49 times in 60); HR holds half of them (149, against 77 for health and 65 for process), because its
+``Yes''/``No'' columns break code that assumes numbers. Two bugs dominate: 123 index errors on ezr's
+row objects and 116 crashes on text or missing (``?'') values. ezr writes the least code but costs
+the most to prompt: its prompts carry about 1.8$\times$ the tokens.
+
+\begin{table}[tbp]
+\caption{Selected external metrics, all domains: mean over programs, \texttt{same} rank in brackets.
+``No effort'' is what a do-nothing stub earns on the same cases; failures are charged it. All 22
+metrics, per domain too, are in \texttt{results/report.md}.}
+\label{tab:ext}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+metric & no effort & T1 & T2 & T3 & T4 & T5 & T6 & T7\\
+\midrule
+remember: precision in true top 10\% $\uparrow$ & .07 & .73 (1) & .75 (1) & .65 (2) & .68 (2) & .83 (1) & .80 (1) & .97 (0)\\
+guess: within 10\% of truth $\uparrow$ & .33 & .65 (3) & .62 (4) & .77 (0) & .67 (2) & .82 (1) & .81 (1) & .76 (2)\\
+guess: Spearman $\rho$ $\uparrow$ & .00 & .55 (3) & .41 (4) & .72 (0) & .57 (1) & .79 (2) & .78 (2) & .76 (0)\\
+certify: false alarms $\downarrow$ & .00 & .18 (2) & .12 (1) & .11 (0) & .07 (0) & .21 (4) & .20 (3) & .23 (5)\\
+certify: misses $\downarrow$ & 1.00 & .15 (3) & .20 (4) & .25 (5) & .25 (5) & .11 (1) & .12 (2) & .10 (0)\\
+flow: accepted row in best 10\% $\uparrow$ & .11 & .23 (2) & .21 (2) & .25 (1) & .19 (2) & .33 (1) & .27 (1) & .70 (0)\\
+blame: bad rows improved $\uparrow$ & .32 & .50 (3) & .57 (3) & .56 (2) & .60 (1) & .49 (2) & .52 (2) & .77 (0)\\
+justify: within 10 points $\uparrow$ & .00 & .33 (2) & .30 (2) & .43 (3) & .29 (4) & .56 (0) & .45 (1) & .30 (2)\\
+choose: pick in best 5\% $\uparrow$ & .07 & .71 (1) & .65 (1) & .66 (1) & .54 (2) & .12 (3) & .10 (3) & .99 (0)\\
+fix: change helps $\uparrow$ & .00 & .45 (1) & .40 (1) & .44 (1) & .46 (1) & .24 (2) & .18 (2) & .83 (0)\\
+spot: planted errors caught $\uparrow$ & .11 & .69 (2) & .88 (1) & .63 (3) & .67 (3) & .24 (4) & .14 (5) & 1.00 (0)\\
+race: beats best of 50 random $\uparrow$ & .02 & .32 (1) & .29 (1) & .33 (1) & .23 (2) & .05 (3) & .05 (3) & .48 (0)\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:ext} is the prudence check. Every treatment clears the no-effort floor on
+\texttt{remember}, \texttt{guess}, \texttt{certify} misses, \texttt{blame} and \texttt{fix}. ezr does
+not on the budgeted search skills: 10--12\% of its \texttt{choose} picks are in the best 5\% (no
+effort: 7\%), it beats random in 5\% of races (2\%), and it catches 14--24\% of planted errors (11\%).
+Yet ezr is first on \texttt{justify} and strong on \texttt{guess}. The reuse instruction helped plain
+Python on \texttt{spot} (69\% to 88\% caught) but left scikit-learn worse on 8 of the 20 pooled
+metrics and better on 2. T7 is rank 0 on 16 of 20; it loses on \texttt{certify} false alarms (the
+most of any treatment), on labels spent (always all 50) and on \texttt{guess}/\texttt{justify}
+accuracy, where scikit-learn and ezr do better.
+
+\subsection{Transfer across domains (T7)}
+
+\begin{table}[tbp]
+\caption{T7 transfer, in build order. ``Genuinely new'' counts a step's non-blank lines that appear in
+no earlier domain's version of that step. Shared helpers (278 lines) are not counted in any domain.}
+\label{tab:transfer}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+domain & lines in its 20 steps & genuinely new lines & share new & our time\\
+\midrule
+process (first) & 475 & 475 & 100\% & about 8 h\\
+health & 480 & 162 & 34\% & about 2 h\\
+HR & 485 & 139 & 29\% & about 2.5 h\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:transfer}: the line count per domain is flat because a copied step file counts again
+in each domain, but the genuinely new lines and our time both fell by roughly two thirds after the
+first domain. HR also needed two shared changes: a new baseline strategy (17 lines, because the
+process baseline looked up a ``Team Size'' column HR lacks) and an option on the feature ranker.
+
+\section{Discussion}
+\label{sec:disc}
+
+\noindent\textbf{Verdict for the LLM treatments: mostly the rival.} New code per step does not fall
+along the ladder for any LLM treatment: follow-ups were certified longer for T1, T3 and T5 and
+unchanged for T4 and T6 (Table~\ref{tab:ladder}); the falling \% histograms are an artefact of the
+growing denominator. A fresh, stateless call re-solves each skill from scratch even with the earlier
+code in its prompt. Two certified differences look like Timm's but fail its second clause: the
+reuse instruction and the smaller library both cut new lines in every domain (Table~\ref{tab:main}),
+yet neither bought quality. The instruction never raised quality and lowered scikit-learn's on
+health and HR; ezr's 30\% saving came with the lowest quality in every domain and the most errors
+(84--87\% of functions worked, against 89--99\% for the other LLM treatments). ``Less new code, and fewer errors'' is not
+what an LLM did with a smaller library it does not know.
+
+\noindent\textbf{Verdict for designed reuse: Timm.} T7, built on shared helpers, is rank 0 on new
+lines and on quality in all three domains, has no failures, is rank 0 on 16 of 20 external metrics,
+and its cost fell across domains (Table~\ref{tab:transfer}). Per step it is flat too (23 lines in
+both halves), so the reuse shows across domains, not along one ladder. Per domain the verdict is the
+same everywhere: process, health and HR each give the rival the LLM ladders and Timm the designed
+one, with HR the hardest domain for the LLMs overall (half of all failures, ezr's worst quality).
+
+\noindent\textbf{Why.} Reuse in these runs happened only where someone chose the shared pieces
+before writing the steps. The LLM saw earlier code but, one call at a time, never decided what to
+factor out; told to reuse, it compressed what it wrote rather than calling what existed. The smaller
+library helped only where the model already knew how to use it.
+
+\noindent\textbf{Honest failures.} (1) We did not tune ezr: no oracle rewire, no self-tuning csv, so
+the ezr result is ``untuned ezr, used by an LLM''. (2) The \% new code histogram cannot separate reuse
+from accumulation; we rely on absolute lines and \texttt{same}. (3) Asks 11--20 are scored on their
+base skill's tests, so for them quality only shows that nothing broke. (4) External metrics for
+\texttt{blame} and \texttt{fix} use a nearest-neighbour estimate, not measured outcomes. (5) One model
+family. (6) Free local models (Ollama) were tried first and produced almost no valid code (qwen 0 of
+6 and 0 of 4; the best 38\% at about 74\,s per call, against about 93\% at 4\,s for Gemini), so the
+study depends on a paid frontier model. (7) T7 is not a clean sweep: it raises the most
+\texttt{certify} false alarms and loses to scikit-learn and ezr on \texttt{guess} and \texttt{justify}
+accuracy. (8) T7
+times are self-reported.
+
+\section*{AI disclosure}
+
+Two LLM roles appear here. \emph{Gemini} is the subject of treatments 1--6; its errors are results.
+\emph{Claude} (via Claude Code) was our assistant. It wrote the experiment tooling in \texttt{rig/}
+(runner, scorer, external metrics, report, tests), first drafts of the requirements docs (which we
+edited and the lecturer okayed), \texttt{docs/assessment.md} (which we reviewed and changed), the
+slides, and a first draft of this report, which we edited. Errors in its work that we caught
+before reporting results include: generated programs run under the Windows console code page were
+logged as crashes; rank ties were broken by name, mis-ranking an HR table; race and fix programs that
+failed every run were labelled ``ok''; the scorer rejected numpy integers, wrongly failing four
+scikit-learn programs; outages were logged as model failures; error messages sent to the model
+contained local paths with a user name; and ``beat the baseline'' compared choose and race with their
+failure value instead of a no-effort answer. The full log is \texttt{notes/ai-disclosure.md}.
+For treatment 7 the log records the assistant as a reviewer and search tool only.
+\todo{TEAM: state accurately how T7 was written and any AI assistance used for it, then delete this
+note.}
+
+\end{document}
