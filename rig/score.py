@@ -42,7 +42,7 @@ LOCK = threading.Lock()
 
 PAIRS, ORDERS, RUNS, BUDGET = 200, 100, 30, 50
 COPIES, INJECT, TOP = 10, 10, 20
-POOL = 150                 # rows per choose/race run
+POOL = 150
 CAP_TRAIN, CAP_TEST = 2000, 400
 
 
@@ -69,7 +69,7 @@ class Data:
     if len(i.rows) > CAP_TRAIN: i.rows = random.Random(1).sample(i.rows, CAP_TRAIN)
     if len(i.test) > CAP_TEST: i.test = random.Random(2).sample(i.test, CAP_TEST)
     i.lo, i.hi, i.mu, i.sd = {}, {}, {}, {}
-    for k, isnum in enumerate(i.num):           # ranges from train only
+    for k, isnum in enumerate(i.num):
       if isnum:
         v = [r[k] for r in i.rows if r[k] != "?"]
         i.lo[k], i.hi[k] = min(v), max(v)

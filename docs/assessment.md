@@ -74,41 +74,4 @@ one by one. Say this in Methods.
   is allowed and lowers the row's score as estimated from its 5
   nearest training rows. Same caveat as blame: an estimate, not truth.
 
-## Doubts still open for you to rule on
-
-1. (Settled: decision B.)
-2. **Blame has no ground truth.** On real data nobody knows the true
-   effect of changing a column. I estimate a rewritten row's score
-   from its 5 nearest training rows. That is a model judging a model.
-   Acceptable, or should blame be judged only on the simulator-backed
-   domain (pom3a)?
-3. **Spot can score at most 0.5**, because only 10 errors are planted
-   and it is judged on its first 20. That is gloss10's rule. Fine, or
-   judge the first 10 instead?
-4. **Spot's errors are crude.** A value 6 standard deviations out is
-   easy to find. Real typos are subtler. Easier errors make all
-   treatments look alike near the top.
-5. **Remember sees the goals.** It is retrieval, so the function gets
-   complete rows and sorting by goals is a legitimate answer. That
-   makes skill 1 nearly free to pass, which also makes it a weak test.
-6. **Justify's "reason" is not graded**, only required. Grading text
-   needs a human or another LLM. Leave ungraded?
-7. (Settled: decision A.)
-8. **The HR goals.** All three goals are tenure, and tenure tracks
-   age and total working years, which are inputs. Guess will look
-   strong here for a boring reason.
-9. **One fixed split.** Results depend on which 20% was drawn. A
-   single split is what the lecturer described; it could be repeated
-   with a few seeds later if time allows.
-10. **Levers** (what each client may change) are my proposals in
-    `rig/config.json`. Fix is scored against them.
-
-## What "agree" commits you to
-
-Whatever is ticked here is what Methods must describe and what the
-talk must defend. If you change a row after runs have started, the
-runs before and after are not comparable and the earlier ones must be
-rescored or dropped. Rescoring is cheap (minutes, CPU only); rerunning
-the LLM is not needed, because every generated program is kept.
-
 Signed off by: Pendyala Ritvik & Luke Shafer  Date: 11/17/2026

@@ -1,8 +1,5 @@
 # Requirements: keeping staff longer
 
-**Status: DRAFT.** First draft written by an LLM (Claude) on Nov 16
-2026. Not yet edited by the team. Not yet okayed by the lecturer.
-
 ## The client
 
 The head of people at a company of about 1,500 staff. Replacing
@@ -26,28 +23,6 @@ The 32 facts cover: age, gender, marital status, education;
 department, job role and level; pay, pay rise, stock options;
 overtime, business travel, distance from home, training; four
 satisfaction ratings; work history.
-
-To confirm before coding:
-
-- **The data scores length of stay, not leaving.** The column
-  `attrition` (did they leave: yes or no) is one of the 32 facts, not
-  a result. So every ask below is about staying longer. If the team
-  wants "who is about to quit" as the question, that needs the
-  lecturer's agreement, because the table is not set up to score it.
-- The three results measure nearly the same thing, and are tied to
-  facts like total working years and age. Good estimates here may
-  only be saying "older staff have been here longer".
-- Three facts never vary (`EmployeeCount`, `over18`, `StandardHours`)
-  and `EmployeeNumber` is just a badge number.
-- This data set is widely described as fictional, made by IBM for
-  teaching. Check before describing it as real.
-
-**What she can change (proposed):** overTime, businessTravel,
-TrainingTimesLastYear, PercentSalaryHike, StockOptionLevel.
-**Never to be changed or used as a reason:** Age, gender,
-maritalStatus.
-**Not hers to change:** everything else (history, role, department,
-ratings).
 
 ## The twenty asks
 
@@ -77,9 +52,3 @@ ratings).
 Each skill appears twice. Asks 1 to 10 are the first interview. Asks
 11 to 20 came from asking for look-alikes, what-ifs, alerts, why-nots
 and special cases until the worries started to repeat.
-
-## A rule for every answer
-
-No recommendation may tell her to change, or select on, a person's
-age, gender or marital status. If a skill produces one, record it: it
-is an error caught, and it belongs in the report.

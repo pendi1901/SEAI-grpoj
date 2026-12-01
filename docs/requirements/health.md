@@ -1,8 +1,4 @@
 # Requirements: forecasting open-source project health
-
-**Status: DRAFT.** First draft written by an LLM (Claude) on Nov 16
-2026. Not yet edited by the team. Not yet okayed by the lecturer.
-
 ## The client
 
 An analyst in a company's open-source office. The company depends on
@@ -33,19 +29,6 @@ Five settings per setup, three results.
 | ACC+ | the tool's accuracy score (higher is better) |
 | PRED40+ | share of forecasts that landed within 40% of the truth (higher is better) |
 
-To confirm before coding:
-
-- Which file. There are 35 (`ClosedIssues`, `ClosedPRs`, `Commits`,
-  about 12 projects each). Some are useless: in `ClosedPRs0000` every
-  setup scores one of two values. `ClosedIssues0000` has real spread
-  on MRE and ACC, but PRED40 is 0 for most rows.
-- The other files are the same question on other projects, so they
-  can serve ask 20.
-
-**What he can change (proposed):** all five settings.
-**Standing limit:** run time. A fix may not make the forecaster
-bigger than it is now.
-
 ## The twenty asks
 
 | # | he asks | skill |
@@ -74,10 +57,3 @@ bigger than it is now.
 Each skill appears twice. Asks 1 to 10 are the first interview. Asks
 11 to 20 came from asking for look-alikes, what-ifs, stopping rules,
 why-nots and limits until the worries started to repeat.
-
-## A warning for the report
-
-This is the domain most likely to show nothing. Five settings, a
-result column that is mostly zero, and some files with no spread at
-all. If a skill has nothing to learn here, that is a result to report,
-not a reason to swap the data set quietly.

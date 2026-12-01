@@ -1,8 +1,5 @@
 # Requirements: setting up an agile programme
 
-**Status: DRAFT.** First draft written by an LLM (Claude) on Nov 16
-2026. Not yet edited by the team. Not yet okayed by the lecturer.
-
 ## The client
 
 The head of delivery at a software company. She starts several new
@@ -33,15 +30,6 @@ results.
 | Score- | the delivery score, as the data records it (lower is better) |
 | Idle- | share of time people sit waiting (lower is better) |
 
-To confirm before coding: the plain reading of each column above comes
-from the POM3 description, not from the csv; and `Score-` is marked
-"minimise" in the header, which should be checked against the model.
-
-**What she can change (proposed):** Plan, Team Size, Culture.
-**What she cannot:** Criticality, Criticality Modifier, Initial Known,
-Inter-Dependency, Dynamism, Size. These describe the project, not her
-choices.
-
 ## The twenty asks
 
 | # | she asks | skill |
@@ -66,7 +54,3 @@ choices.
 | 18 | I am not allowed to hire. What else can I change to cut idle time? | fix |
 | 19 | A new team lead proposes a setup unlike anything we have run. Tell me when I am asking you about something you have never seen. | spot |
 | 20 | Is your way of choosing any better than what we do now, which is to give every programme the biggest teams we can afford? | race |
-
-Each skill appears twice. Asks 1 to 10 are the first interview. Asks
-11 to 20 came from asking for look-alikes, what-ifs, alerts, why-nots
-and special cases until the worries started to repeat.

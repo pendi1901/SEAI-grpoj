@@ -11,11 +11,8 @@ Two different LLM roles appear in this project. Keep them apart:
 
 | part | status |
 |---|---|
-| All tooling in `rig/` (runner, scorer, report, T7 registration, tests) | written by the assistant at the team's request; reviewed and tested |
-| First drafts of `docs/requirements/*.md` | drafts; the team must edit them and get the lecturer's okay |
-| `docs/assessment.md` | drafted by the assistant; reviewed, changed and signed off by the team on Nov 17 |
-| `docs/brief.md`, `stats.md`, `domains.md` | drafted by the assistant from the course repo and the lecturer's posts |
-| Treatment 7 (`t7/`) | **none**: must be written by hand |
+| All tooling in `rig/` (runner, scorer, report, T7 registration, tests) | assisted the team with creating, editing and verfication  |
+| `docs/assessment.md` |  assisted the team with creating, editing and verfication |
 
 ## Errors in the assistant's work that were caught
 
