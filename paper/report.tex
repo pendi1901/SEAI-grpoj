@@ -329,6 +329,15 @@ study depends on a paid frontier model. (7) T7 is not a clean sweep: it raises t
 accuracy. (8) T7
 times are self-reported.
 
+\noindent\textbf{Takeaways.} What we would tell another team trying to get less code from an LLM:
+(1) \emph{Pick the library the model knows}: a smaller library helps only if the model can use it;
+ezr was smallest and worst. (2) \emph{Give the model the code, not the word ``reuse''}: the instruction
+trimmed 4--7 lines a step and never raised quality, because a fresh call cannot reuse what it does not
+call. (3) \emph{Design the shared pieces once}: that is where most of the shrinking came from, and it
+paid off on the next domain. (4) \emph{Use a frontier model, and fix the budget first}: free local
+models gave us nothing to measure, while \$15 of Gemini calls bought all 3,600 programs.
+(5) \emph{Report external metrics}: on code size alone, ezr would have looked like the winner.
+
 \section*{AI disclosure}
 
 Two LLM roles appear here. \emph{Gemini} is the subject of treatments 1--6; its errors are results.
