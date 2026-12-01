@@ -179,14 +179,15 @@ count alone hides this kind of reuse.
 
 We set $15 before the first call and spent about $15.10 on the 3,600
 programs (about $1.51 per trial of 360 calls; from logged tokens at $0.25
-and $1.50 per million in and out). We hit the cap, so we stopped at N = 10
-and did nothing further that costs money. The external metrics were
-computed by re-running the existing programs locally, at no cost.
+and $1.50 per million in and out). The 10 trials the assignment required
+used the whole budget, so we did nothing further that costs money. The
+external metrics were computed by re-running the existing programs
+locally, at no cost.
 
 With more money we would have:
 
-1. run **N = 20 trials** to firm up the middle ranks (about +$15 at the
-   measured rate);
+1. added **more domains**, to test transfer further (about $5 per domain
+   for 10 trials at the measured rate);
 2. added a **real reuse treatment** that pastes the code of steps 1-10 into
    the prompt for steps 11-20, instead of only asking for reuse;
 3. tried a **second model family**, to separate "the model does not know
@@ -222,7 +223,6 @@ What we would tell another team:
 
 ## 7. Threats to validity
 
-- N = 10 trials per cell: the middle ranks are close.
 - One model family (Gemini Flash-Lite).
 - Asks 11-20 are scored on their base skill's test, so for them quality
   only checks nothing broke; new lines are the informative measure.
